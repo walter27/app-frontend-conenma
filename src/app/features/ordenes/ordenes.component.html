@@ -1,0 +1,277 @@
+<div class="p-4 md:p-6">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+    <h1 class="text-2xl font-bold text-gray-900">Órdenes</h1>
+    <button 
+      (click)="abrirModal()"
+      class="btn btn-primary flex items-center justify-center gap-2"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Nueva
+    </button>
+  </div>
+
+  <!-- Search -->
+  <div class="card mb-4">
+    <div class="relative">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+      </div>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (input)="buscar()"
+        placeholder="Buscar órdenes..."
+        class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card overflow-hidden">
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Orden</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          @for (orden of ordenesFiltradas; track orden.id) {
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3">
+                <p class="font-mono text-sm text-gray-600">#{{ orden.id.slice(0, 8) }}</p>
+              </td>
+              <td class="px-4 py-3 text-gray-900">{{ getClienteNombre(orden.clienteId) }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ formatDate(orden.fecha) }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">{{ formatCurrency(orden.total) }}</td>
+              <td class="px-4 py-3">
+                <span class="text-xs px-2 py-1 rounded-full" [ngClass]="getEstadoClass(orden.estado)">
+                  {{ orden.estado }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <div class="flex justify-end gap-2">
+                  <button (click)="abrirModal(orden)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded" title="Ver">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                  </button>
+                  <button (click)="eliminar(orden)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded" title="Eliminar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                No hay órdenes registradas
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Card View -->
+    <div class="md:hidden space-y-3 p-2">
+      @for (orden of ordenesFiltradas; track orden.id) {
+        <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+          <div class="flex justify-between items-start mb-2">
+            <div>
+              <p class="font-mono text-sm text-gray-600">#{{ orden.id.slice(0, 8) }}</p>
+              <p class="font-medium text-gray-900">{{ getClienteNombre(orden.clienteId) }}</p>
+            </div>
+            <div class="flex gap-1">
+              <button (click)="abrirModal(orden)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded" title="Ver">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+              </button>
+              <button (click)="eliminar(orden)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded" title="Eliminar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="flex justify-between items-center">
+            <div class="text-sm text-gray-500">{{ formatDate(orden.fecha) }}</div>
+            <div class="text-right">
+              <p class="font-bold text-gray-900">{{ formatCurrency(orden.total) }}</p>
+              <span class="text-xs px-2 py-0.5 rounded-full" [ngClass]="getEstadoClass(orden.estado)">
+                {{ orden.estado }}
+              </span>
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="text-center py-8 text-gray-500">
+          No hay órdenes registradas
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div 
+  class="fixed inset-0 z-50 overflow-y-auto" 
+  role="dialog" 
+  aria-modal="true" 
+  aria-labelledby="modal-title"
+  [style.display]="showModal ? 'block' : 'none'"
+>
+    <!-- Backdrop -->
+    <div 
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-all duration-300 ease-out"
+      [class.opacity-100]="!modalAnimation || modalAnimation === 'enter'"
+      [class.opacity-0]="modalAnimation === 'leave'"
+      (click)="cerrarModal()"
+    ></div>
+    
+    <!-- Modal Panel -->
+    <div class="flex min-h-full items-end sm:items-center justify-center p-4">
+      <div 
+        class="relative overflow-hidden rounded-t-2xl sm:rounded-xl bg-white shadow-2xl w-full max-w-2xl transition-all duration-300 ease-out"
+        [class.opacity-100]="!modalAnimation || modalAnimation === 'enter'"
+        [class.scale-100]="!modalAnimation || modalAnimation === 'enter'"
+        [class.translate-y-0]="!modalAnimation || modalAnimation === 'enter'"
+        [class.opacity-0]="modalAnimation === 'leave'"
+        [class.scale-95]="modalAnimation === 'leave'"
+        [class.translate-y-4]="modalAnimation === 'leave'"
+      >
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h2 class="text-lg font-semibold text-gray-900" id="modal-title">
+            {{ editingOrden ? 'Ver Orden' : 'Nueva Orden' }}
+          </h2>
+          <button 
+            (click)="cerrarModal()" 
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            aria-label="Cerrar modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Body -->
+        <div class="p-6">
+        
+        <form (ngSubmit)="guardar()">
+          <div class="mb-4">
+            <label class="label">Cliente</label>
+            <app-custom-select
+              [options]="getClienteOptions()"
+              [(ngModel)]="nuevaOrden.clienteId"
+              [ngModelOptions]="{standalone: true}"
+              placeholder="Seleccionar cliente"
+              [disabled]="!!editingOrden"
+            ></app-custom-select>
+          </div>
+          
+          <div class="mb-4">
+            <label class="label">Productos</label>
+            @if (!editingOrden) {
+              <div class="mb-2">
+                <app-custom-select
+                  [options]="getProductoOptions()"
+                  placeholder="Seleccionar producto"
+                  (selectionChange)="agregarProducto($event)"
+                ></app-custom-select>
+              </div>
+            }
+            
+            @if (nuevaOrden.items.length > 0) {
+              <div class="space-y-2">
+                @for (item of nuevaOrden.items; track item.productoId) {
+                  <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <div>
+                      <p class="font-medium">{{ getProductoNombre(item.productoId) }}</p>
+                      <p class="text-sm text-gray-500">{{ formatCurrency(getProductoPrecio(item.productoId)) }} x {{ item.cantidad }}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <p class="font-medium">{{ formatCurrency(item.cantidad * getProductoPrecio(item.productoId)) }}</p>
+                      @if (!editingOrden) {
+                        <button type="button" (click)="removerProducto(item.productoId)" class="text-red-500 hover:text-red-700">
+                          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                          </svg>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+          
+          <div class="mb-4">
+            <label class="label">Descuento</label>
+            <input type="number" [(ngModel)]="nuevaOrden.descuento" name="descuento" min="0" class="input" [disabled]="!!editingOrden" />
+          </div>
+          
+          <div class="mb-4 p-4 bg-gray-100 rounded-lg">
+            <div class="flex justify-between text-lg font-bold">
+              <span>Total:</span>
+              <span>{{ formatCurrency(getTotalItems() - nuevaOrden.descuento) }}</span>
+            </div>
+          </div>
+          
+          @if (!editingOrden) {
+            <div class="mb-4 space-y-3">
+              <div>
+                <label class="label">Estado</label>
+                <app-custom-select
+                  [options]="[
+                    {value: 'pendiente', label: 'Pendiente'},
+                    {value: 'pagada', label: 'Pagada'}
+                  ]"
+                  [(ngModel)]="nuevaOrden.estado"
+                  [ngModelOptions]="{standalone: true}"
+                ></app-custom-select>
+              </div>
+              
+              <div class="flex items-center gap-2">
+                <input type="checkbox" [(ngModel)]="nuevaOrden.crearCuentaCobrar" name="crearCuentaCobrar" class="w-4 h-4" />
+                <label class="text-sm text-gray-700">Crear cuenta por cobrar (crédito)</label>
+              </div>
+              
+              @if (nuevaOrden.crearCuentaCobrar) {
+                <div>
+                  <label class="label">Fecha de vencimiento</label>
+                  <input type="date" [(ngModel)]="nuevaOrden.fechaVencimiento" name="fechaVencimiento" class="input" />
+                </div>
+              }
+            </div>
+          }
+          
+          <div class="flex gap-3 mt-6">
+            <button type="button" (click)="cerrarModal()" class="btn btn-secondary flex-1">Cerrar</button>
+            @if (!editingOrden) {
+              <button type="submit" class="btn btn-primary flex-1">Guardar</button>
+            }
+          </div>
+        </form>
+        </div>
+      </div>
+    </div>
+  </div>

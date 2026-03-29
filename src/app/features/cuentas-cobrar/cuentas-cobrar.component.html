@@ -1,0 +1,450 @@
+<div class="p-4 md:p-6 overflow-x-hidden">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+    <h1 class="text-2xl font-bold text-gray-900">Cuentas por Cobrar</h1>
+  </div>
+  
+  <!-- Filtro Pills - Horizontal Scroll on Mobile -->
+  <div class="md:hidden -mx-4 px-4 mb-4">
+    <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide w-full">
+      <button
+        (click)="filtroEstado = 'todas'; aplicarFiltro()"
+        class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0"
+        [class.bg-primary-600]="filtroEstado === 'todas'"
+        [class.text-white]="filtroEstado === 'todas'"
+        [class.bg-gray-100]="filtroEstado !== 'todas'"
+        [class.text-gray-600]="filtroEstado !== 'todas'"
+        [class.hover:bg-gray-200]="filtroEstado !== 'todas'"
+      >
+        Todas
+      </button>
+      <button
+        (click)="filtroEstado = 'pendiente'; aplicarFiltro()"
+        class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0"
+        [class.bg-yellow-500]="filtroEstado === 'pendiente'"
+        [class.text-white]="filtroEstado === 'pendiente'"
+        [class.bg-gray-100]="filtroEstado !== 'pendiente'"
+        [class.text-gray-600]="filtroEstado !== 'pendiente'"
+        [class.hover:bg-gray-200]="filtroEstado !== 'pendiente'"
+      >
+        Pendientes
+      </button>
+      <button
+        (click)="filtroEstado = 'parcial'; aplicarFiltro()"
+        class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0"
+        [class.bg-blue-500]="filtroEstado === 'parcial'"
+        [class.text-white]="filtroEstado === 'parcial'"
+        [class.bg-gray-100]="filtroEstado !== 'parcial'"
+        [class.text-gray-600]="filtroEstado !== 'parcial'"
+        [class.hover:bg-gray-200]="filtroEstado !== 'parcial'"
+      >
+        Parciales
+      </button>
+      <button
+        (click)="filtroEstado = 'pagada'; aplicarFiltro()"
+        class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0"
+        [class.bg-green-500]="filtroEstado === 'pagada'"
+        [class.text-white]="filtroEstado === 'pagada'"
+        [class.bg-gray-100]="filtroEstado !== 'pagada'"
+        [class.text-gray-600]="filtroEstado !== 'pagada'"
+        [class.hover:bg-gray-200]="filtroEstado !== 'pagada'"
+      >
+        Pagadas
+      </button>
+      <button
+        (click)="filtroEstado = 'vencida'; aplicarFiltro()"
+        class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0"
+        [class.bg-red-500]="filtroEstado === 'vencida'"
+        [class.text-white]="filtroEstado === 'vencida'"
+        [class.bg-gray-100]="filtroEstado !== 'vencida'"
+        [class.text-gray-600]="filtroEstado !== 'vencida'"
+        [class.hover:bg-gray-200]="filtroEstado !== 'vencida'"
+      >
+        Vencidas
+      </button>
+    </div>
+  </div>
+  
+  <!-- Desktop Filter Pills -->
+  <div class="hidden md:flex gap-2 pb-2">
+    <button
+      (click)="filtroEstado = 'todas'; aplicarFiltro()"
+      class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
+      [class.bg-primary-600]="filtroEstado === 'todas'"
+      [class.text-white]="filtroEstado === 'todas'"
+      [class.bg-gray-100]="filtroEstado !== 'todas'"
+      [class.text-gray-600]="filtroEstado !== 'todas'"
+      [class.hover:bg-gray-200]="filtroEstado !== 'todas'"
+    >
+      Todas
+    </button>
+    <button
+      (click)="filtroEstado = 'pendiente'; aplicarFiltro()"
+      class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
+      [class.bg-yellow-500]="filtroEstado === 'pendiente'"
+      [class.text-white]="filtroEstado === 'pendiente'"
+      [class.bg-gray-100]="filtroEstado !== 'pendiente'"
+      [class.text-gray-600]="filtroEstado !== 'pendiente'"
+      [class.hover:bg-gray-200]="filtroEstado !== 'pendiente'"
+    >
+      Pendientes
+    </button>
+    <button
+      (click)="filtroEstado = 'parcial'; aplicarFiltro()"
+      class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
+      [class.bg-blue-500]="filtroEstado === 'parcial'"
+      [class.text-white]="filtroEstado === 'parcial'"
+      [class.bg-gray-100]="filtroEstado !== 'parcial'"
+      [class.text-gray-600]="filtroEstado !== 'parcial'"
+      [class.hover:bg-gray-200]="filtroEstado !== 'parcial'"
+    >
+      Parciales
+    </button>
+    <button
+      (click)="filtroEstado = 'pagada'; aplicarFiltro()"
+      class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
+      [class.bg-green-500]="filtroEstado === 'pagada'"
+      [class.text-white]="filtroEstado === 'pagada'"
+      [class.bg-gray-100]="filtroEstado !== 'pagada'"
+      [class.text-gray-600]="filtroEstado !== 'pagada'"
+      [class.hover:bg-gray-200]="filtroEstado !== 'pagada'"
+    >
+      Pagadas
+    </button>
+    <button
+      (click)="filtroEstado = 'vencida'; aplicarFiltro()"
+      class="px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200"
+      [class.bg-red-500]="filtroEstado === 'vencida'"
+      [class.text-white]="filtroEstado === 'vencida'"
+      [class.bg-gray-100]="filtroEstado !== 'vencida'"
+      [class.text-gray-600]="filtroEstado !== 'vencida'"
+      [class.hover:bg-gray-200]="filtroEstado !== 'vencida'"
+    >
+      Vencidas
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="card overflow-hidden w-full">
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Original</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Saldo</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vencimiento</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          @for (cuenta of cuentasFiltradas; track cuenta.id) {
+            <tr class="hover:bg-gray-50" [class.bg-red-50]="isVencida(cuenta.fechaVencimiento) && cuenta.estado !== 'pagada'">
+              <td class="px-4 py-3">
+                <p class="font-medium text-gray-900">{{ getClienteNombre(cuenta.clienteId) }}</p>
+                <p class="text-sm text-gray-500 font-mono">{{ getClienteRUC(cuenta.clienteId) }}</p>
+              </td>
+              <td class="px-4 py-3 text-gray-600">{{ formatCurrency(cuenta.montoOriginal) }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">{{ formatCurrency(cuenta.saldo) }}</td>
+              <td class="px-4 py-3" [class.text-red-600]="isVencida(cuenta.fechaVencimiento) && cuenta.estado !== 'pagada'">
+                {{ formatDate(cuenta.fechaVencimiento) }}
+              </td>
+              <td class="px-4 py-3">
+                <span class="text-xs px-2 py-1 rounded-full" [ngClass]="getEstadoClass(cuenta.estado)">
+                  {{ cuenta.estado }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right">
+                <div class="flex justify-end gap-1 sm:gap-2">
+                  <button (click)="generarPdfCuenta(cuenta)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded transition-colors" title="Descargar PDF">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                  </button>
+                  <button (click)="abrirDetalle(cuenta)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded transition-colors" title="Ver detalle">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                  </button>
+                  @if (cuenta.estado !== 'pagada') {
+                    <button (click)="abrirPago(cuenta)" class="p-2 text-gray-500 hover:text-green-600 hover:bg-gray-100 rounded transition-colors" title="Registrar pago">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                      </svg>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                No hay cuentas por cobrar
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Card View -->
+    <div class="md:hidden space-y-3 p-2">
+      @for (cuenta of cuentasFiltradas; track cuenta.id) {
+        <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow" 
+             [class.border-l-4]="isVencida(cuenta.fechaVencimiento) && cuenta.estado !== 'pagada'"
+             [class.border-l-red-500]="isVencida(cuenta.fechaVencimiento) && cuenta.estado !== 'pagada'">
+          <div class="flex justify-between items-start mb-3">
+            <div class="flex-1 min-w-0">
+              <h3 class="font-medium text-gray-900 truncate">{{ getClienteNombre(cuenta.clienteId) }}</h3>
+              <p class="text-sm text-gray-500 font-mono">{{ getClienteRUC(cuenta.clienteId) }}</p>
+            </div>
+            <span class="text-xs px-2 py-1 rounded-full ml-2" [ngClass]="getEstadoClass(cuenta.estado)">
+              {{ cuenta.estado }}
+            </span>
+          </div>
+          
+          <!-- Progress Bar -->
+          <div class="mb-3">
+            <div class="flex justify-between text-sm mb-1">
+              <span class="text-gray-500">Progreso</span>
+              <span class="font-medium">{{ getProgreso(cuenta) | number:'1.0-0' }}%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+              <div class="bg-green-500 h-2 rounded-full" [style.width.%]="getProgreso(cuenta)"></div>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-3 gap-2 text-sm mb-3">
+            <div>
+              <span class="text-gray-500">Original</span>
+              <p class="font-medium text-gray-900">{{ formatCurrency(cuenta.montoOriginal) }}</p>
+            </div>
+            <div>
+              <span class="text-gray-500">Pagado</span>
+              <p class="font-medium text-green-600">{{ formatCurrency(cuenta.montoPagado) }}</p>
+            </div>
+            <div>
+              <span class="text-gray-500">Saldo</span>
+              <p class="font-medium" [class.text-red-600]="cuenta.saldo > 0">{{ formatCurrency(cuenta.saldo) }}</p>
+            </div>
+          </div>
+          
+          <div class="flex justify-between items-center">
+            <span class="text-sm" [class.text-red-600]="isVencida(cuenta.fechaVencimiento) && cuenta.estado !== 'pagada'">
+              Vence: {{ formatDate(cuenta.fechaVencimiento) }}
+            </span>
+            <div class="flex gap-1">
+              <button (click)="generarPdfCuenta(cuenta)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded transition-colors" title="Descargar PDF">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+              </button>
+              <button (click)="abrirDetalle(cuenta)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded transition-colors" title="Ver detalle">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                </svg>
+              </button>
+              @if (cuenta.estado !== 'pagada') {
+                <button (click)="abrirPago(cuenta)" class="p-2 text-gray-500 hover:text-green-600 hover:bg-gray-100 rounded transition-colors" title="Registrar pago">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .2001-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="text-center py-8 text-gray-500">
+          No hay cuentas por cobrar
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalle -->
+<div 
+  class="fixed inset-0 z-50 overflow-y-auto" 
+  role="dialog" 
+  aria-modal="true" 
+  aria-labelledby="modal-detalle-title"
+  [style.display]="showModalDetalle && selectedCuenta ? 'block' : 'none'"
+>
+    <!-- Backdrop -->
+    <div 
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-all duration-300 ease-out"
+      [class.opacity-100]="!modalAnimationDetalle || modalAnimationDetalle === 'enter'"
+      [class.opacity-0]="modalAnimationDetalle === 'leave'"
+      (click)="cerrarDetalle()"
+    ></div>
+    
+    <!-- Modal Panel -->
+    <div class="flex min-h-full items-end sm:items-center justify-center p-4">
+      <div 
+        class="relative overflow-hidden rounded-t-2xl sm:rounded-xl bg-white shadow-2xl w-full max-w-lg transition-all duration-300 ease-out"
+        [class.opacity-100]="!modalAnimationDetalle || modalAnimationDetalle === 'enter'"
+        [class.scale-100]="!modalAnimationDetalle || modalAnimationDetalle === 'enter'"
+        [class.translate-y-0]="!modalAnimationDetalle || modalAnimationDetalle === 'enter'"
+        [class.opacity-0]="modalAnimationDetalle === 'leave'"
+        [class.scale-95]="modalAnimationDetalle === 'leave'"
+        [class.translate-y-4]="modalAnimationDetalle === 'leave'"
+      >
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h2 class="text-lg font-semibold text-gray-900" id="modal-detalle-title">Detalle de Cuenta</h2>
+          <button 
+            (click)="cerrarDetalle()" 
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            aria-label="Cerrar modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Body -->
+        <div class="p-6">
+        
+        <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+          <p class="font-medium text-gray-900">{{ getClienteNombre(selectedCuenta?.clienteId ?? '') }}</p>
+          <p class="text-sm text-gray-500 font-mono">{{ getClienteRUC(selectedCuenta?.clienteId ?? '') }}</p>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-4 mb-4">
+          <div class="text-center">
+            <p class="text-sm text-gray-500">Original</p>
+            <p class="font-bold text-gray-900">{{ formatCurrency(selectedCuenta?.montoOriginal ?? 0) }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-sm text-gray-500">Pagado</p>
+            <p class="font-bold text-green-600">{{ formatCurrency(selectedCuenta?.montoPagado ?? 0) }}</p>
+          </div>
+          <div class="text-center">
+            <p class="text-sm text-gray-500">Saldo</p>
+            <p class="font-bold text-amber-600">{{ formatCurrency(selectedCuenta?.saldo ?? 0) }}</p>
+          </div>
+        </div>
+        
+        <div class="mb-4">
+          <div class="flex justify-between text-sm mb-1">
+            <span class="text-gray-500">Progreso</span>
+            <span class="font-medium">{{ getProgreso(selectedCuenta!) | number:'1.0-0' }}%</span>
+          </div>
+          <div class="w-full bg-gray-200 rounded-full h-2">
+            <div class="bg-green-500 h-2 rounded-full" [style.width.%]="getProgreso(selectedCuenta!)"></div>
+          </div>
+        </div>
+        
+        @if (selectedCuenta?.pagos && selectedCuenta!.pagos.length > 0) {
+          <div>
+            <h3 class="font-medium text-gray-800 mb-2">Historial de Pagos</h3>
+            <div class="space-y-2 max-h-40 overflow-y-auto">
+              @for (pago of selectedCuenta!.pagos; track pago.id) {
+                <div class="flex justify-between text-sm p-2 bg-gray-50 rounded">
+                  <span class="text-gray-600">{{ formatDate(pago.fecha) }} - {{ pago.metodo }}</span>
+                  <span class="font-medium text-green-600">{{ formatCurrency(pago.monto) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        
+        <button (click)="cerrarDetalle()" class="btn btn-secondary w-full mt-4">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- Modal Pago -->
+<div 
+  class="fixed inset-0 z-50 overflow-y-auto" 
+  role="dialog" 
+  aria-modal="true" 
+  aria-labelledby="modal-pago-title"
+  [style.display]="showModalPago && selectedCuenta ? 'block' : 'none'"
+>
+    <!-- Backdrop -->
+    <div 
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-all duration-300 ease-out"
+      [class.opacity-100]="!modalAnimationPago || modalAnimationPago === 'enter'"
+      [class.opacity-0]="modalAnimationPago === 'leave'"
+      (click)="cerrarPago()"
+    ></div>
+    
+    <!-- Modal Panel -->
+    <div class="flex min-h-full items-end sm:items-center justify-center p-4">
+      <div 
+        class="relative overflow-hidden rounded-t-2xl sm:rounded-xl bg-white shadow-2xl w-full max-w-md transition-all duration-300 ease-out"
+        [class.opacity-100]="!modalAnimationPago || modalAnimationPago === 'enter'"
+        [class.scale-100]="!modalAnimationPago || modalAnimationPago === 'enter'"
+        [class.translate-y-0]="!modalAnimationPago || modalAnimationPago === 'enter'"
+        [class.opacity-0]="modalAnimationPago === 'leave'"
+        [class.scale-95]="modalAnimationPago === 'leave'"
+        [class.translate-y-4]="modalAnimationPago === 'leave'"
+      >
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h2 class="text-lg font-semibold text-gray-900" id="modal-pago-title">Registrar Pago</h2>
+          <button 
+            (click)="cerrarPago()" 
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            aria-label="Cerrar modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Body -->
+        <div class="p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">Registrar Pago</h2>
+        
+        <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+          <p class="text-sm text-gray-500">Cliente</p>
+          <p class="font-medium text-gray-900">{{ getClienteNombre(selectedCuenta?.clienteId ?? '') }}</p>
+          <p class="text-sm text-gray-500 mt-2">Saldo pendiente</p>
+          <p class="font-bold text-amber-600">{{ formatCurrency(selectedCuenta?.saldo ?? 0) }}</p>
+        </div>
+        
+        <form (ngSubmit)="registrarPago()">
+          <div class="mb-4">
+            <label class="label">Monto</label>
+            <input type="number" [(ngModel)]="nuevoPago.monto" name="monto" required min="0.01" [max]="selectedCuenta?.saldo ?? 0" step="0.01" class="input" />
+          </div>
+          
+          <div class="mb-4">
+            <label class="label">Método de Pago</label>
+            <app-custom-select
+              [options]="[
+                {value: 'efectivo', label: 'Efectivo'},
+                {value: 'transferencia', label: 'Transferencia'},
+                {value: 'otro', label: 'Otro'}
+              ]"
+              [(ngModel)]="nuevoPago.metodo"
+              [ngModelOptions]="{standalone: true}"
+            ></app-custom-select>
+          </div>
+          
+          <div class="mb-4">
+            <label class="label">Observación</label>
+            <textarea [(ngModel)]="nuevoPago.observacion" name="observacion" class="input" rows="2"></textarea>
+          </div>
+          
+          <div class="flex gap-3 mt-6">
+            <button type="button" (click)="cerrarPago()" class="btn btn-secondary flex-1">Cancelar</button>
+            <button type="submit" class="btn btn-primary flex-1">Registrar</button>
+          </div>
+        </form>
+        </div>
+      </div>
+    </div>
+  </div>

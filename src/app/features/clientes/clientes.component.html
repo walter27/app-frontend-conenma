@@ -1,0 +1,284 @@
+<div class="p-4 md:p-6">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+    <h1 class="text-2xl font-bold text-gray-900">Clientes</h1>
+    <button 
+      (click)="abrirModal()"
+      class="btn btn-primary flex items-center justify-center gap-2"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+      </svg>
+      Nuevo
+    </button>
+  </div>
+
+  <!-- Search -->
+  <div class="card mb-4">
+    <div class="relative">
+      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+      </div>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (input)="buscar()"
+        placeholder="Buscar por nombre o RUC..."
+        class="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+      />
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card overflow-hidden">
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">RUC</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado SRI</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Teléfono</th>
+            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          @for (cliente of clientesFiltrados; track cliente.id) {
+            <tr class="hover:bg-gray-50">
+              <td class="px-4 py-3">
+                <p class="font-medium text-gray-900">{{ cliente.razonSocial }}</p>
+                @if (cliente.nombreComercial) {
+                  <p class="text-sm text-gray-500">{{ cliente.nombreComercial }}</p>
+                }
+              </td>
+              <td class="px-4 py-3 font-mono text-gray-600">{{ cliente.numeroIdentificacion }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ cliente.tipoPersona === 'natural' ? 'Natural' : 'Jurídica' }}</td>
+              <td class="px-4 py-3">
+                <span class="text-xs px-2 py-1 rounded-full" [ngClass]="getEstadoClass(cliente.estadoContribuyente)">
+                  {{ cliente.estadoContribuyente }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-gray-600">{{ cliente.telefono }}</td>
+              <td class="px-4 py-3 text-right">
+                <div class="flex justify-end gap-2">
+                  <button (click)="abrirModal(cliente)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded" title="Editar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                  </button>
+                  <button (click)="eliminar(cliente)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded" title="Eliminar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                No hay clientes registrados
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Card View -->
+    <div class="md:hidden space-y-3 p-2">
+      @for (cliente of clientesFiltrados; track cliente.id) {
+        <div class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+          <div class="flex justify-between items-start mb-2">
+            <div class="flex-1 min-w-0">
+              <h3 class="font-medium text-gray-900 truncate">{{ cliente.razonSocial }}</h3>
+              @if (cliente.nombreComercial) {
+                <p class="text-sm text-gray-500 truncate">{{ cliente.nombreComercial }}</p>
+              }
+            </div>
+            <div class="flex gap-1 ml-2">
+              <button (click)="abrirModal(cliente)" class="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-100 rounded" title="Editar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+              </button>
+              <button (click)="eliminar(cliente)" class="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded" title="Eliminar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <span class="text-gray-500">RUC</span>
+              <p class="font-mono text-gray-900">{{ cliente.numeroIdentificacion }}</p>
+            </div>
+            <div>
+              <span class="text-gray-500">Tipo</span>
+              <p class="font-medium text-gray-900">{{ cliente.tipoPersona === 'natural' ? 'Natural' : 'Jurídica' }}</p>
+            </div>
+            <div>
+              <span class="text-gray-500">Estado</span>
+              <span class="text-xs px-2 py-0.5 rounded-full" [ngClass]="getEstadoClass(cliente.estadoContribuyente)">
+                {{ cliente.estadoContribuyente }}
+              </span>
+            </div>
+            <div>
+              <span class="text-gray-500">Teléfono</span>
+              <p class="font-medium text-gray-900">{{ cliente.telefono }}</p>
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <div class="text-center py-8 text-gray-500">
+          No hay clientes registrados
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div 
+  class="fixed inset-0 z-50 overflow-y-auto" 
+  role="dialog" 
+  aria-modal="true" 
+  aria-labelledby="modal-title"
+  [style.display]="showModal ? 'block' : 'none'"
+>
+    <!-- Backdrop -->
+    <div 
+      class="fixed inset-0 bg-black/50 backdrop-blur-sm transition-all duration-300 ease-out"
+      [class.opacity-100]="!modalAnimation || modalAnimation === 'enter'"
+      [class.opacity-0]="modalAnimation === 'leave'"
+      (click)="cerrarModal()"
+    ></div>
+    
+    <!-- Modal Panel -->
+    <div class="flex min-h-full items-end sm:items-center justify-center p-4">
+      <div 
+        class="relative overflow-hidden rounded-t-2xl sm:rounded-xl bg-white shadow-2xl w-full max-w-lg transition-all duration-300 ease-out"
+        [class.opacity-100]="!modalAnimation || modalAnimation === 'enter'"
+        [class.scale-100]="!modalAnimation || modalAnimation === 'enter'"
+        [class.translate-y-0]="!modalAnimation || modalAnimation === 'enter'"
+        [class.opacity-0]="modalAnimation === 'leave'"
+        [class.scale-95]="modalAnimation === 'leave'"
+        [class.translate-y-4]="modalAnimation === 'leave'"
+      >
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <h2 class="text-lg font-semibold text-gray-900" id="modal-title">
+            {{ editingCliente ? 'Editar' : 'Nuevo' }} Cliente
+          </h2>
+          <button 
+            (click)="cerrarModal()" 
+            class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            aria-label="Cerrar modal"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- Body -->
+        <div class="p-6">
+        
+        @if (errorMessage) {
+          <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+            <p class="text-red-600 text-sm">{{ errorMessage }}</p>
+          </div>
+        }
+        
+        <form (ngSubmit)="guardar()">
+          <div class="space-y-4">
+            <div>
+              <label class="label">Tipo de Persona</label>
+              <app-custom-select
+                [options]="[
+                  {value: 'natural', label: 'Natural'},
+                  {value: 'juridica', label: 'Jurídica'}
+                ]"
+                [(ngModel)]="nuevoCliente.tipoPersona"
+                [ngModelOptions]="{standalone: true}"
+              ></app-custom-select>
+            </div>
+            
+            <div>
+              <label class="label">RUC (13 dígitos)</label>
+              <input 
+                type="text" 
+                [(ngModel)]="nuevoCliente.numeroIdentificacion" 
+                name="numeroIdentificacion" 
+                required 
+                maxlength="13"
+                pattern="\d{13}"
+                class="input" 
+                placeholder="0123456789001"
+              />
+            </div>
+            
+            <div>
+              <label class="label">Razón Social</label>
+              <input type="text" [(ngModel)]="nuevoCliente.razonSocial" name="razonSocial" required class="input" />
+            </div>
+            
+            @if (nuevoCliente.tipoPersona === 'juridica') {
+              <div>
+                <label class="label">Nombre Comercial</label>
+                <input type="text" [(ngModel)]="nuevoCliente.nombreComercial" name="nombreComercial" class="input" />
+              </div>
+            }
+            
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="label">Teléfono</label>
+                <input type="tel" [(ngModel)]="nuevoCliente.telefono" name="telefono" class="input" />
+              </div>
+              <div>
+                <label class="label">Email</label>
+                <input type="email" [(ngModel)]="nuevoCliente.email" name="email" class="input" />
+              </div>
+            </div>
+            
+            <div>
+              <label class="label">Dirección</label>
+              <textarea [(ngModel)]="nuevoCliente.direccion" name="direccion" class="input" rows="2"></textarea>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="label">Fecha de Declaración</label>
+                <input type="date" [(ngModel)]="nuevoCliente.fechaDeclaracion" name="fechaDeclaracion" class="input" />
+              </div>
+              <div>
+                <label class="label">Estado SRI</label>
+                <app-custom-select
+                  [options]="[
+                    {value: 'activo', label: 'Activo'},
+                    {value: 'suspendido', label: 'Suspendido'},
+                    {value: 'cancelado', label: 'Cancelado'}
+                  ]"
+                  [(ngModel)]="nuevoCliente.estadoContribuyente"
+                  [ngModelOptions]="{standalone: true}"
+                ></app-custom-select>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex gap-3 mt-6">
+            <button type="button" (click)="cerrarModal()" class="btn btn-secondary flex-1">Cancelar</button>
+            <button type="submit" class="btn btn-primary flex-1">Guardar</button>
+          </div>
+        </form>
+        </div>
+      </div>
+    </div>
+  </div>
+

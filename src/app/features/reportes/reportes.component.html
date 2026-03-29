@@ -1,0 +1,179 @@
+<div class="p-4 md:p-6">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Reportes</h1>
+    <button 
+      (click)="irACuentas()"
+      class="text-sm text-primary-600 hover:text-primary-700"
+    >
+      Ver todas las cuentas →
+    </button>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card mb-6">
+    <h2 class="text-lg font-semibold text-gray-800 mb-4">Generar Reporte de Cuentas por Cobrar</h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Estado -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
+        <select 
+          [(ngModel)]="filtros.estado"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        >
+          <option value="todas">Todas</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="parcial">Parcial</option>
+          <option value="pagada">Pagada</option>
+          <option value="vencida">Vencida</option>
+        </select>
+      </div>
+
+      <!-- Fecha Desde -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha desde</label>
+        <input 
+          type="date"
+          [(ngModel)]="filtros.fechaDesde"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        />
+      </div>
+
+      <!-- Fecha Hasta -->
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha hasta</label>
+        <input 
+          type="date"
+          [(ngModel)]="filtros.fechaHasta"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        />
+      </div>
+    </div>
+
+    <!-- Botones -->
+    <div class="flex gap-3 mt-4">
+      <button 
+        (click)="generarReporte()"
+        [disabled]="generando"
+        class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+      >
+        {{ generando ? 'Generando...' : 'Generar Reporte' }}
+      </button>
+      <button 
+        (click)="limpiarFiltros()"
+        class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+      >
+        Limpiar
+      </button>
+    </div>
+  </div>
+
+  <!-- Vista Previa del Reporte -->
+  @if (mostrandoReporte && reporteGenerado) {
+    <div class="card">
+      <!-- Encabezado del Reporte -->
+      <div class="text-center border-b pb-4 mb-4">
+        <h2 class="text-xl font-bold text-gray-900">{{ reporteGenerado.negocio.nombre }}</h2>
+        <p class="text-sm text-gray-500">Sistema de Gestión Comercial</p>
+        <p class="text-sm text-gray-500">RUC: {{ reporteGenerado.negocio.ruc }}</p>
+        <h3 class="text-lg font-semibold text-gray-800 mt-2">Reporte de Cuentas por Cobrar</h3>
+        <p class="text-sm text-gray-500">Fecha de emisión: {{ formatDate(reporteGenerado.fechaEmision) }}</p>
+      </div>
+
+      <!-- Resumen -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+        <div class="bg-gray-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-500">Total</p>
+          <p class="text-lg font-bold text-gray-900">{{ reporteGenerado.resumen.totalCuentas }}</p>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-500">Monto Total</p>
+          <p class="text-lg font-bold text-gray-900">{{ formatCurrency(reporteGenerado.resumen.montoTotal) }}</p>
+        </div>
+        <div class="bg-yellow-50 p-3 rounded-lg">
+          <p class="text-xs text-yellow-700">Pendiente</p>
+          <p class="text-lg font-bold text-yellow-700">{{ formatCurrency(reporteGenerado.resumen.pendiente) }}</p>
+        </div>
+        <div class="bg-blue-50 p-3 rounded-lg">
+          <p class="text-xs text-blue-700">Parcial</p>
+          <p class="text-lg font-bold text-blue-700">{{ formatCurrency(reporteGenerado.resumen.parcial) }}</p>
+        </div>
+        <div class="bg-red-50 p-3 rounded-lg">
+          <p class="text-xs text-red-700">Vencidas</p>
+          <p class="text-lg font-bold text-red-700">{{ formatCurrency(reporteGenerado.resumen.vencida) }}</p>
+        </div>
+        <div class="bg-green-50 p-3 rounded-lg">
+          <p class="text-xs text-green-700">Pagadas</p>
+          <p class="text-lg font-bold text-green-700">{{ formatCurrency(reporteGenerado.resumen.pagada) }}</p>
+        </div>
+      </div>
+
+      <!-- Tabla de Cuentas -->
+      @if (reporteGenerado.cuentas.length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">#</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Cliente</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Orden</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Vencimiento</th>
+                <th class="px-3 py-2 text-left font-medium text-gray-700">Estado</th>
+                <th class="px-3 py-2 text-right font-medium text-gray-700">Saldo</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              @for (cuenta of reporteGenerado.cuentas; track cuenta.numero) {
+                <tr class="hover:bg-gray-50">
+                  <td class="px-3 py-2 text-gray-900">{{ cuenta.numero }}</td>
+                  <td class="px-3 py-2 text-gray-900">{{ cuenta.cliente }}</td>
+                  <td class="px-3 py-2 text-gray-600 font-mono text-xs">{{ cuenta.orden }}</td>
+                  <td class="px-3 py-2 text-gray-600">{{ formatDate(cuenta.vencimiento) }}</td>
+                  <td class="px-3 py-2">
+                    <span class="px-2 py-1 text-xs rounded-full" [ngClass]="getEstadoClass(cuenta.estado)">
+                      {{ cuenta.estado }}
+                    </span>
+                  </td>
+                  <td class="px-3 py-2 text-right font-medium text-gray-900">
+                    {{ formatCurrency(cuenta.saldo) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot class="bg-gray-100 font-medium">
+              <tr>
+                <td colspan="5" class="px-3 py-2 text-right">Total:</td>
+                <td class="px-3 py-2 text-right">{{ formatCurrency(reporteGenerado.resumen.montoTotal) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      } @else {
+        <p class="text-gray-500 text-center py-8">No hay cuentas que coincidan con los filtros</p>
+      }
+
+      <!-- Botón descargar -->
+      <div class="mt-6 flex justify-end">
+        <button 
+          (click)="descargarPdf()"
+          class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          Descargar PDF
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Mensaje inicial -->
+  @if (!mostrandoReporte) {
+    <div class="card text-center py-12">
+      <svg class="w-16 h-16 mx-auto text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <p class="text-gray-500">Selecciona los filtros y genera un reporte</p>
+    </div>
+  }
+</div>

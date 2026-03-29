@@ -1,0 +1,42 @@
+schema: spec-driven
+
+context: |
+  Tech stack: Angular 18.2, Standalone Components, RxJS 7.8, TypeScript 5.5, Tailwind CSS 3
+  Testing: Jest 30 + jest-preset-angular + @testing-library/angular
+  State: Angular Signals / Services
+  PDF: jsPDF + jspdf-autotable
+  Storage: LocalStorage
+  Package manager: Bun (primary), npm fallback
+  Architecture: Services + Components pattern with core/shared/features folders
+  Path aliases: @app, @core, @shared, @features, @env
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Identify affected modules/packages
+    - Reference PRD.md requirements by ID
+  specs:
+    - Use Given/When/Then format for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+    - Reference PRD functional requirements
+  design:
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+    - Follow Angular best practices (signals, standalone components)
+  tasks:
+    - Group tasks by phase (infrastructure, implementation, testing)
+    - Use hierarchical numbering (1.1, 1.2, etc.)
+    - Keep tasks small enough to complete in one session
+    - Include test tasks following TDD from PRD
+  apply:
+    - Follow existing code patterns (services in core/services, components in features/)
+    - Use Angular Signals for state management
+    - Write tests for services and components
+    - Follow Tailwind CSS patterns from styles.scss
+  verify:
+    - Run tests: npm test or bun test
+    - Compare implementation against every spec scenario
+    - Verify all PRD requirements are met
+  archive:
+    - Warn before merging destructive deltas (large removals)
+    - Update PRD.md if new requirements added
