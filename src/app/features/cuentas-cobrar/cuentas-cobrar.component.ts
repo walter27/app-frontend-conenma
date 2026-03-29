@@ -33,6 +33,7 @@ export class CuentasCobrarComponent implements OnInit, OnDestroy {
   isOpeningPago: boolean = false;
   isClosingDetalle: boolean = false;
   isClosingPago: boolean = false;
+  isGeneratingPdf: boolean = false;
   private closeTimeoutIdDetalle: ReturnType<typeof setTimeout> | null = null;
   private closeTimeoutIdPago: ReturnType<typeof setTimeout> | null = null;
 
@@ -230,16 +231,20 @@ export class CuentasCobrarComponent implements OnInit, OnDestroy {
   }
 
   generarPdfCuenta(cuenta: CuentaPorCobrar): void {
+    this.isGeneratingPdf = true;
     try {
       const reporte = this.reportesService.generarReporteDetalleCxc(cuenta.id);
       if (reporte) {
         this.reportesService.descargarPdfDetalle(reporte);
       } else {
-        alert('No se pudo generar el reporte');
+        console.warn('No se encontró la cuenta:', cuenta.id);
+        // Silent fail - no alert
       }
     } catch (error) {
       console.error('Error al generar PDF:', error);
-      alert('Error al generar el PDF');
+      // Silent fail - no alert blocking UI
+    } finally {
+      this.isGeneratingPdf = false;
     }
   }
 }

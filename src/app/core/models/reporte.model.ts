@@ -5,8 +5,8 @@
 
 export interface ReporteFiltros {
   estado?: 'todas' | 'pendiente' | 'parcial' | 'pagada' | 'vencida';
-  fechaDesde?: Date;
-  fechaHasta?: Date;
+  fechaDesde?: Date | string;
+  fechaHasta?: Date | string;
 }
 
 export interface ReporteNegocio {

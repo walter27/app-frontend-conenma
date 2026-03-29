@@ -12,6 +12,7 @@ import {
   ReporteCuentaItem,
   ReportePagoItem
 } from '../models';
+import { formatCurrency, formatDate, formatDateFile } from '../utils/format.utils';
 
 @Injectable({
   providedIn: 'root'
@@ -37,37 +38,62 @@ export class ReportesService {
     // Obtener todas las cuentas
     let cuentas = this.cuentaCobrarService.getAll();
 
+    // Cargar clientes y ordenes en batch para evitar N+1
+    const clientes = this.clienteService.getAll();
+    const clientesMap = new Map(clientes.map(c => [c.id, c]));
+    const ordenes = this.ordenService.getAll();
+    const ordenesMap = new Map(ordenes.map(o => [o.id, o]));
+
     // Aplicar filtros
     if (filtros.estado && filtros.estado !== 'todas') {
       cuentas = cuentas.filter(c => c.estado === filtros.estado);
     }
 
+    // Normalizar fechas para evitar timezone issues
+    const normalizeDate = (d: Date | string): Date => {
+      const date = new Date(d);
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    };
+
     if (filtros.fechaDesde) {
-      const fechaDesde = new Date(filtros.fechaDesde);
-      fechaDesde.setHours(0, 0, 0, 0);
-      cuentas = cuentas.filter(c => new Date(c.fechaVencimiento) >= fechaDesde);
+      const fechaDesde = normalizeDate(filtros.fechaDesde);
+      cuentas = cuentas.filter(c => normalizeDate(c.fechaVencimiento) >= fechaDesde);
     }
 
     if (filtros.fechaHasta) {
-      const fechaHasta = new Date(filtros.fechaHasta);
+      const fechaHasta = normalizeDate(filtros.fechaHasta);
       fechaHasta.setHours(23, 59, 59, 999);
-      cuentas = cuentas.filter(c => new Date(c.fechaVencimiento) <= fechaHasta);
+      cuentas = cuentas.filter(c => normalizeDate(c.fechaVencimiento) <= fechaHasta);
     }
 
-    // Calcular resumen
+    // Calcular resumen en una sola pasada
+    let montoTotal = 0;
+    let pendiente = 0;
+    let parcial = 0;
+    let vencida = 0;
+    let pagada = 0;
+
+    for (const c of cuentas) {
+      montoTotal += c.montoOriginal || 0;
+      if (c.estado === 'pendiente') pendiente += c.saldo || 0;
+      else if (c.estado === 'parcial') parcial += c.saldo || 0;
+      else if (c.estado === 'vencida') vencida += c.saldo || 0;
+      else if (c.estado === 'pagada') pagada += c.montoOriginal || 0;
+    }
+
     const resumen = {
       totalCuentas: cuentas.length,
-      montoTotal: cuentas.reduce((sum, c) => sum + c.montoOriginal, 0),
-      pendiente: cuentas.filter(c => c.estado === 'pendiente').reduce((sum, c) => sum + c.saldo, 0),
-      parcial: cuentas.filter(c => c.estado === 'parcial').reduce((sum, c) => sum + c.saldo, 0),
-      vencida: cuentas.filter(c => c.estado === 'vencida').reduce((sum, c) => sum + c.saldo, 0),
-      pagada: cuentas.filter(c => c.estado === 'pagada').reduce((sum, c) => sum + c.montoOriginal, 0)
+      montoTotal,
+      pendiente,
+      parcial,
+      vencida,
+      pagada
     };
 
-    // Mapear cuentas para la tabla
+    // Mapear cuentas para la tabla usando los mapas
     const cuentasItems = cuentas.map((c, index) => {
-      const cliente = this.clienteService.getById(c.clienteId);
-      const orden = this.ordenService.getById(c.ordenId);
+      const cliente = clientesMap.get(c.clienteId);
+      const orden = ordenesMap.get(c.ordenId);
       return {
         numero: index + 1,
         cliente: cliente?.razonSocial || 'Desconocido',
@@ -157,7 +183,7 @@ export class ReportesService {
     // Fecha de emisión
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    const fechaStr = this.formatDate(reporte.fechaEmision);
+    const fechaStr = formatDate(reporte.fechaEmision);
     doc.text(`Fecha de emisión: ${fechaStr}`, 14, 56);
 
     // Filtros aplicados
@@ -166,8 +192,8 @@ export class ReportesService {
       filtrosText += `Estado: ${reporte.filtros.estado === 'todas' ? 'Todas' : reporte.filtros.estado}`;
     }
     if (reporte.filtros.fechaDesde || reporte.filtros.fechaHasta) {
-      const desde = reporte.filtros.fechaDesde ? this.formatDate(reporte.filtros.fechaDesde) : 'Inicio';
-      const hasta = reporte.filtros.fechaHasta ? this.formatDate(reporte.filtros.fechaHasta) : 'Fin';
+      const desde = reporte.filtros.fechaDesde ? formatDate(reporte.filtros.fechaDesde) : 'Inicio';
+      const hasta = reporte.filtros.fechaHasta ? formatDate(reporte.filtros.fechaHasta) : 'Fin';
       filtrosText += ` | Período: ${desde} - ${hasta}`;
     }
     doc.text(filtrosText, 14, 62);
@@ -182,20 +208,20 @@ export class ReportesService {
     const res = reporte.resumen;
     const summaryY = 80;
     doc.text(`Total de Cuentas: ${res.totalCuentas}`, 14, summaryY);
-    doc.text(`Monto Total: ${this.formatCurrency(res.montoTotal)}`, 14, summaryY + 6);
-    doc.text(`Pendiente: ${this.formatCurrency(res.pendiente)}`, 14, summaryY + 12);
-    doc.text(`Parcial: ${this.formatCurrency(res.parcial)}`, 100, summaryY);
-    doc.text(`Vencidas: ${this.formatCurrency(res.vencida)}`, 100, summaryY + 6);
-    doc.text(`Pagadas: ${this.formatCurrency(res.pagada)}`, 100, summaryY + 12);
+    doc.text(`Monto Total: ${formatCurrency(res.montoTotal)}`, 14, summaryY + 6);
+    doc.text(`Pendiente: ${formatCurrency(res.pendiente)}`, 14, summaryY + 12);
+    doc.text(`Parcial: ${formatCurrency(res.parcial)}`, 100, summaryY);
+    doc.text(`Vencidas: ${formatCurrency(res.vencida)}`, 100, summaryY + 6);
+    doc.text(`Pagadas: ${formatCurrency(res.pagada)}`, 100, summaryY + 12);
 
     // Tabla de cuentas
     const tableData: string[][] = reporte.cuentas.map((c: ReporteCuentaItem) => [
       c.numero.toString(),
       c.cliente,
       c.orden,
-      this.formatDate(c.vencimiento),
+      formatDate(c.vencimiento),
       c.estado,
-      this.formatCurrency(c.saldo)
+      formatCurrency(c.saldo)
     ]);
 
     autoTable(doc, {
@@ -204,7 +230,7 @@ export class ReportesService {
       body: tableData,
       theme: 'striped',
       headStyles: { fillColor: [79, 70, 229] },
-      foot: [['', '', '', '', 'Total:', this.formatCurrency(res.montoTotal)]],
+      foot: [['', '', '', '', 'Total:', formatCurrency(res.montoTotal)]],
       footStyles: { fillColor: [229, 231, 235] }
     });
 
@@ -222,7 +248,7 @@ export class ReportesService {
     }
 
     // Descargar
-    doc.save(`reporte-cxc-${this.formatDateFile(reporte.fechaEmision)}.pdf`);
+    doc.save(`reporte-cxc-${formatDateFile(reporte.fechaEmision)}.pdf`);
   }
 
   /**
@@ -257,7 +283,7 @@ export class ReportesService {
 
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Fecha de emisión: ${this.formatDate(reporte.fechaEmision)}`, 14, y);
+    doc.text(`Fecha de emisión: ${formatDate(reporte.fechaEmision)}`, 14, y);
     y += 15;
 
     // Datos del cliente
@@ -285,7 +311,7 @@ export class ReportesService {
     doc.setFontSize(10);
     doc.text(`No. Orden: ${reporte.orden.numero}`, 14, y);
     y += 6;
-    doc.text(`Fecha orden: ${this.formatDate(reporte.orden.fecha)}`, 14, y);
+    doc.text(`Fecha orden: ${formatDate(reporte.orden.fecha)}`, 14, y);
     y += 6;
     doc.text(`Estado orden: ${reporte.orden.estado}`, 14, y);
     y += 15;
@@ -299,17 +325,17 @@ export class ReportesService {
     doc.setFontSize(10);
     
     const det = reporte.detalle;
-    doc.text(`Monto Original: ${this.formatCurrency(det.montoOriginal)}`, 14, y);
+    doc.text(`Monto Original: ${formatCurrency(det.montoOriginal)}`, 14, y);
     y += 6;
-    doc.text(`(-) Pagos realizados: ${this.formatCurrency(det.montoPagado)}`, 14, y);
+    doc.text(`(-) Pagos realizados: ${formatCurrency(det.montoPagado)}`, 14, y);
     y += 8;
     
     doc.setFont('helvetica', 'bold');
-    doc.text(`SALDO PENDIENTE: ${this.formatCurrency(det.saldo)}`, 14, y);
+    doc.text(`SALDO PENDIENTE: ${formatCurrency(det.saldo)}`, 14, y);
     y += 10;
     
     doc.setFont('helvetica', 'normal');
-    doc.text(`Fecha de vencimiento: ${this.formatDate(det.fechaVencimiento)}`, 14, y);
+    doc.text(`Fecha de vencimiento: ${formatDate(det.fechaVencimiento)}`, 14, y);
     y += 6;
     doc.text(`Estado actual: ${det.estado}`, 14, y);
     y += 15;
@@ -323,9 +349,9 @@ export class ReportesService {
 
       const pagosData: string[][] = reporte.pagos.map((p: ReportePagoItem) => [
         `#${p.numero}`,
-        this.formatDate(p.fecha),
+        formatDate(p.fecha),
         p.metodo,
-        this.formatCurrency(p.monto)
+        formatCurrency(p.monto)
       ]);
 
       autoTable(doc, {
@@ -334,7 +360,7 @@ export class ReportesService {
         body: pagosData,
         theme: 'striped',
         headStyles: { fillColor: [79, 70, 229] },
-        foot: [['', '', 'TOTAL:', this.formatCurrency(det.montoPagado)]],
+        foot: [['', '', 'TOTAL:', formatCurrency(det.montoPagado)]],
         footStyles: { fillColor: [229, 231, 235] }
       });
     } else {
@@ -358,30 +384,6 @@ export class ReportesService {
 
     // Descargar
     doc.save(`cxc-detalle-${reporte.numeroCxC}.pdf`);
-  }
-
-  // Helpers
-  private formatDate(date: Date | string): string {
-    return new Intl.DateTimeFormat('es-EC', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(new Date(date));
-  }
-
-  private formatDateFile(date: Date | string): string {
-    return new Intl.DateTimeFormat('es-EC', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit'
-    }).format(new Date(date)).replace(/\//g, '-');
-  }
-
-  private formatCurrency(value: number): string {
-    return new Intl.NumberFormat('es-EC', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
   }
 
   private getEstadoLabel(estado: string): string {
