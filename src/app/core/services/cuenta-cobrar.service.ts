@@ -91,11 +91,11 @@ export class CuentaCobrarService {
 
     // Agregar el pago
     cuenta.pagos.push(nuevoPago);
-    cuenta.montoPagado += pago.monto;
+    cuenta.montoPagado = Math.round((cuenta.montoPagado + pago.monto) * 100) / 100;
     
-    // Actualizar saldo y estado
-    cuenta.saldo = cuenta.montoOriginal - cuenta.montoPagado;
-    cuenta.estado = this.calcularEstado(cuenta.saldo, cuenta.fechaVencimiento);
+    // Actualizar saldo y estado (evitar floating point)
+    cuenta.saldo = Math.round((cuenta.montoOriginal - cuenta.montoPagado) * 100) / 100;
+    cuenta.estado = this.calcularEstado(cuenta.saldo, cuenta.montoOriginal, cuenta.fechaVencimiento);
     cuenta.updatedAt = new Date();
 
     this.save(cuentas);
@@ -197,13 +197,13 @@ export class CuentaCobrarService {
   /**
    * Calcula el estado de la cuenta
    */
-  private calcularEstado(saldo: number, fechaVencimiento: Date): CuentaCobrarEstado {
+  private calcularEstado(saldo: number, montoOriginal: number, fechaVencimiento: Date): CuentaCobrarEstado {
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
     
     if (saldo <= 0) return 'pagada';
     if (new Date(fechaVencimiento) < hoy) return 'vencida';
-    if (saldo < this.getById(this.getAll().find(c => c.saldo === saldo)?.id || '')?.montoOriginal!) return 'parcial';
+    if (saldo < montoOriginal) return 'parcial';
     return 'pendiente';
   }
 
@@ -242,10 +242,6 @@ export class CuentaCobrarService {
    * Genera un ID único
    */
   private generateId(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return crypto.randomUUID();
   }
 }

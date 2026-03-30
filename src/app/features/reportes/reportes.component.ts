@@ -1,9 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { ReportesService } from '../../core/services';
 import { ReporteFiltros, ReporteGeneralCxc } from '../../core/models';
+import { formatCurrency } from '../../core/utils/format.utils';
 
 @Component({
   selector: 'app-reportes',
@@ -11,7 +12,10 @@ import { ReporteFiltros, ReporteGeneralCxc } from '../../core/models';
   imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './reportes.component.html'
 })
-export class ReportesComponent implements OnInit {
+export class ReportesComponent {
+  // Expose imported functions to template
+  formatCurrency = formatCurrency;
+
   // Filtros
   filtros: ReporteFiltros = {
     estado: 'todas',
@@ -25,28 +29,28 @@ export class ReportesComponent implements OnInit {
 
   // Estados
   generando = false;
+  error: string | null = null;
 
   constructor(
     private reportesService: ReportesService,
     private router: Router
   ) {}
 
-  ngOnInit(): void {
-    // Inicializar si es necesario
-  }
-
   /**
    * Genera el reporte general con los filtros actuales
    */
   generarReporte(): void {
     this.generando = true;
-    this.mostrandoReporte = true;
+    this.error = null;
 
     try {
       this.reporteGenerado = this.reportesService.generarReporteGeneralCxc(this.filtros);
+      this.mostrandoReporte = true;
     } catch (error) {
       console.error('Error al generar reporte:', error);
-      alert('Error al generar el reporte');
+      this.error = 'Error al generar el reporte. Por favor intente nuevamente.';
+      this.mostrandoReporte = false;
+      this.reporteGenerado = null;
     } finally {
       this.generando = false;
     }
@@ -57,7 +61,12 @@ export class ReportesComponent implements OnInit {
    */
   descargarPdf(): void {
     if (!this.reporteGenerado) return;
-    this.reportesService.descargarPdfGeneral(this.reporteGenerado);
+    try {
+      this.reportesService.descargarPdfGeneral(this.reporteGenerado);
+    } catch (error) {
+      console.error('Error al descargar PDF:', error);
+      this.error = 'Error al descargar el PDF. Por favor intente nuevamente.';
+    }
   }
 
   /**
@@ -83,22 +92,13 @@ export class ReportesComponent implements OnInit {
   /**
    * Formatea fecha para display
    */
-  formatDate(date: Date | string): string {
+  formatDate(date: Date | string | null | undefined): string {
+    if (!date) return '';
     return new Intl.DateTimeFormat('es-EC', {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
     }).format(new Date(date));
-  }
-
-  /**
-   * Formatea currency
-   */
-  formatCurrency(value: number): string {
-    return new Intl.NumberFormat('es-EC', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(value);
   }
 
   /**

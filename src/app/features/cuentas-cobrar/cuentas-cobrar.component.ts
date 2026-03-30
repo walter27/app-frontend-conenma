@@ -90,7 +90,12 @@ export class CuentasCobrarComponent implements OnInit, OnDestroy {
         clearTimeout(this.closeTimeoutIdPago);
         this.closeTimeoutIdPago = null;
       }
-      this.isClosingPago = false;
+      // Fix: usar setTimeout para resetear estado después del callback
+      // en lugar de setear inmediatamente antes del timeout
+      setTimeout(() => {
+        this.isClosingPago = false;
+        this.nuevoPago = { monto: 0, metodo: 'efectivo', observacion: '' };
+      }, 0);
     }
     
     this.selectedCuenta = cuenta;
@@ -124,7 +129,10 @@ export class CuentasCobrarComponent implements OnInit, OnDestroy {
         clearTimeout(this.closeTimeoutIdDetalle);
         this.closeTimeoutIdDetalle = null;
       }
-      this.isClosingDetalle = false;
+      // Fix: usar setTimeout para resetear estado después del callback
+      setTimeout(() => {
+        this.isClosingDetalle = false;
+      }, 0);
     }
     
     this.selectedCuenta = cuenta;

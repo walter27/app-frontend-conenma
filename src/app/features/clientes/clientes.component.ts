@@ -63,6 +63,10 @@ export class ClientesComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     if (cliente) {
       this.editingCliente = cliente;
+      // Safe date parsing with null check
+      const fechaDecl = cliente.fechaDeclaracion 
+        ? new Date(cliente.fechaDeclaracion).toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0];
       this.nuevoCliente = {
         tipoPersona: cliente.tipoPersona,
         razonSocial: cliente.razonSocial,
@@ -71,7 +75,7 @@ export class ClientesComponent implements OnInit, OnDestroy {
         telefono: cliente.telefono,
         email: cliente.email,
         direccion: cliente.direccion,
-        fechaDeclaracion: new Date(cliente.fechaDeclaracion).toISOString().split('T')[0],
+        fechaDeclaracion: fechaDecl,
         estadoContribuyente: cliente.estadoContribuyente,
         activo: cliente.activo
       };

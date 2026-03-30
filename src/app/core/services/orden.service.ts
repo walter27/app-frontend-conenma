@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { StorageService } from './storage.service';
+import { CuentaCobrarService } from './cuenta-cobrar.service';
 import { Orden, OrdenItem, OrdenEstado } from '../models';
 
 const ORDENES_KEY = 'ordenes';
@@ -10,7 +11,10 @@ const ORDENES_KEY = 'ordenes';
 export class OrdenService {
   private ordenesCache: Orden[] | null = null;
 
-  constructor(private storage: StorageService) {}
+  constructor(
+    private storage: StorageService,
+    private cuentaCobrarService: CuentaCobrarService
+  ) {}
 
   /**
    * Invalida el cache para forzar recarga
@@ -180,8 +184,8 @@ export class OrdenService {
   /**
    * Obtiene pagos de cuentas por cobrar de un día específico
    */
-  getPagosDelDia(cuentaCobrarService: any, fecha: Date = new Date()): number {
-    const cuentas = cuentaCobrarService.getAll();
+  getPagosDelDia(fecha: Date = new Date()): number {
+    const cuentas = this.cuentaCobrarService.getAll();
     const inicioDia = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
     const finDia = new Date(inicioDia);
     finDia.setDate(finDia.getDate() + 1);
@@ -218,8 +222,8 @@ export class OrdenService {
   /**
    * Obtiene pagos de cuentas por cobrar del mes actual
    */
-  getPagosDelMes(cuentaCobrarService: any, fecha: Date = new Date()): number {
-    const cuentas = cuentaCobrarService.getAll();
+  getPagosDelMes(fecha: Date = new Date()): number {
+    const cuentas = this.cuentaCobrarService.getAll();
     const inicioMes = new Date(fecha.getFullYear(), fecha.getMonth(), 1);
     const finMes = new Date(fecha.getFullYear(), fecha.getMonth() + 1, 1);
 
@@ -279,10 +283,6 @@ export class OrdenService {
    * Genera un ID único
    */
   private generateId(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return crypto.randomUUID();
   }
 }

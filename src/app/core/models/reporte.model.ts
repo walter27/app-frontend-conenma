@@ -3,6 +3,9 @@
  *basados en PRD v1.2 - REP-001 a REP-012
  */
 
+import { CuentaCobrarEstado, PagoMetodo } from './cuenta-cobrar.model';
+import { OrdenEstado } from './orden.model';
+
 export interface ReporteFiltros {
   estado?: 'todas' | 'pendiente' | 'parcial' | 'pagada' | 'vencida';
   fechaDesde?: Date | string;
@@ -34,7 +37,7 @@ export interface ReporteCuentaItem {
   cliente: string;
   orden: string;
   vencimiento: Date;
-  estado: string;
+  estado: CuentaCobrarEstado;
   saldo: number;
 }
 
@@ -51,14 +54,14 @@ export interface ReporteDetalleCxc {
   orden: {
     numero: string;
     fecha: Date;
-    estado: string;
+    estado: OrdenEstado;
   };
   detalle: {
     montoOriginal: number;
     montoPagado: number;
     saldo: number;
     fechaVencimiento: Date;
-    estado: string;
+    estado: CuentaCobrarEstado;
   };
   pagos: ReportePagoItem[];
 }
@@ -66,6 +69,6 @@ export interface ReporteDetalleCxc {
 export interface ReportePagoItem {
   numero: number;
   fecha: Date;
-  metodo: string;
+  metodo: PagoMetodo;
   monto: number;
 }

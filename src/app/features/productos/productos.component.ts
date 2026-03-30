@@ -29,6 +29,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
 
   isOpening: boolean = false;
   isClosing: boolean = false;
+  errorMessage: string = '';
   private closeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private productoService: ProductoService) {}
@@ -53,6 +54,7 @@ export class ProductosComponent implements OnInit, OnDestroy {
   abrirModal(producto?: Producto): void {
     if (this.isOpening || this.showModal) return;
     this.isOpening = true;
+    this.errorMessage = '';
     
     if (producto) {
       this.editingProducto = producto;
@@ -97,9 +99,19 @@ export class ProductosComponent implements OnInit, OnDestroy {
     if (this.isClosing) return;
     
     if (this.editingProducto) {
-      this.productoService.update(this.editingProducto.id, this.nuevoProducto);
+      const result = this.productoService.update(this.editingProducto.id, this.nuevoProducto);
+      if (!result) {
+        this.errorMessage = 'Error al actualizar el producto';
+        console.error('Failed to update producto:', this.editingProducto.id);
+        return;
+      }
     } else {
-      this.productoService.create(this.nuevoProducto);
+      const result = this.productoService.create(this.nuevoProducto);
+      if (!result) {
+        this.errorMessage = 'Error al crear el producto';
+        console.error('Failed to create producto');
+        return;
+      }
     }
     this.cargarProductos();
     this.cerrarModal();

@@ -32,6 +32,7 @@ export class OrdenesComponent implements OnInit, OnDestroy {
 
   isOpening: boolean = false;
   isClosing: boolean = false;
+  errorMessage: string = '';
   private closeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
@@ -129,6 +130,7 @@ export class OrdenesComponent implements OnInit, OnDestroy {
   abrirModal(orden?: Orden): void {
     if (this.isOpening || this.showModal) return;
     this.isOpening = true;
+    this.errorMessage = '';
     
     if (orden) {
       this.editingOrden = orden;
@@ -173,12 +175,14 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     if (this.isClosing) return;
     
     if (!this.nuevaOrden.clienteId || this.nuevaOrden.clienteId.trim() === '') {
-      alert('Debe seleccionar un cliente');
+      this.errorMessage = 'Debe seleccionar un cliente';
+      console.error('Validation error:', this.errorMessage);
       return;
     }
     
     if (this.nuevaOrden.items.length === 0) {
-      alert('Debe agregar al menos un producto');
+      this.errorMessage = 'Debe agregar al menos un producto';
+      console.error('Validation error:', this.errorMessage);
       return;
     }
 
@@ -192,19 +196,37 @@ export class OrdenesComponent implements OnInit, OnDestroy {
     const total = this.getTotalItems() - this.nuevaOrden.descuento;
 
     if (this.editingOrden) {
-      this.ordenService.update(this.editingOrden.id, {
+      const result = this.ordenService.update(this.editingOrden.id, {
         clienteId: this.nuevaOrden.clienteId,
         items: items.map(i => ({ ...i, subtotal: i.cantidad * i.precioUnitario })),
         descuento: this.nuevaOrden.descuento,
         estado: this.nuevaOrden.estado
       });
+      if (!result) {
+        alert('Error al actualizar la orden');
+        return;
+      }
     } else {
+      // Verificar stock disponible antes de crear
+      for (const item of this.nuevaOrden.items) {
+        const producto = this.productos.find(p => p.id === item.productoId);
+        if (producto && producto.stock < item.cantidad) {
+          alert(`Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stock}, Solicitado: ${item.cantidad}`);
+          return;
+        }
+      }
+
       const orden = this.ordenService.create({
         clienteId: this.nuevaOrden.clienteId,
         items,
         descuento: this.nuevaOrden.descuento,
         estado: this.nuevaOrden.estado
       });
+
+      if (!orden) {
+        alert('Error al crear la orden');
+        return;
+      }
 
       // Crear cuenta por cobrar si es a crédito
       if (this.nuevaOrden.crearCuentaCobrar && this.nuevaOrden.estado === 'pendiente') {

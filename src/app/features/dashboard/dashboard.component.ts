@@ -1,9 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { DashboardService, DashboardKPIs, VentasDia } from '../../core/services';
 import { Orden } from '../../core/models';
-import { filter } from 'rxjs/operators';
+import { filter, Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-dashboard',
@@ -11,7 +11,7 @@ import { filter } from 'rxjs/operators';
   imports: [CommonModule, RouterModule],
   templateUrl: './dashboard.component.html'
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   kpis: DashboardKPIs = {
     ventasDia: 0,
     ventasMes: 0,
@@ -26,6 +26,7 @@ export class DashboardComponent implements OnInit {
   ventasGrafico: VentasDia[] = [];
   ventasGraficoAlturas: number[] = [];
   ordenesRecientes: Orden[] = [];
+  private routerSubscription: Subscription | null = null;
 
   constructor(
     private dashboardService: DashboardService,
@@ -36,11 +37,17 @@ export class DashboardComponent implements OnInit {
     this.cargarDatos();
     
     // Recargar datos cada vez que se navega al dashboard
-    this.router.events.pipe(
+    this.routerSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => {
       this.cargarDatos();
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.routerSubscription) {
+      this.routerSubscription.unsubscribe();
+    }
   }
 
   cargarDatos(): void {

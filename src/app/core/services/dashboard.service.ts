@@ -3,7 +3,7 @@ import { OrdenService } from './orden.service';
 import { ProductoService } from './producto.service';
 import { ClienteService } from './cliente.service';
 import { CuentaCobrarService } from './cuenta-cobrar.service';
-import { Orden } from '../models';
+import { Orden, CuentaPorCobrar, Pago } from '../models';
 
 export interface DashboardKPIs {
   ventasDia: number;
@@ -40,10 +40,6 @@ export class DashboardService {
     // Actualizar estados de cuentas vencidas
     this.cuentaCobrarService.actualizarEstadosVencidos();
 
-    // FORZAR recarga de servicios
-    this.ordenService.invalidateCache();
-    this.cuentaCobrarService.invalidateCache();
-
     // Ventas del día = órdenes pagadas del día + pagos de cuentas del día
     const ventasOrdenesDia = this.ordenService.getVentasDelDia();
     const pagosCuentasDia = this.getPagosDelDia();
@@ -77,14 +73,14 @@ export class DashboardService {
     manana.setDate(manana.getDate() + 1);
 
     let total = 0;
-    cuentas.forEach((cuenta: any) => {
+    cuentas.forEach((cuenta: CuentaPorCobrar) => {
       // Solo contar pagos si la orden NO está pagada
-      const orden = ordenes.find((o: any) => o.id === cuenta.ordenId);
+      const orden = ordenes.find((o: Orden) => o.id === cuenta.ordenId);
       if (orden && orden.estado === 'pagada') {
         return; // Skip - ya se contó en la orden
       }
       
-      cuenta.pagos.forEach((pago: any) => {
+      cuenta.pagos.forEach((pago: Pago) => {
         const fechaPago = new Date(pago.fecha);
         if (fechaPago >= hoy && fechaPago < manana) {
           total += pago.monto;
@@ -105,14 +101,14 @@ export class DashboardService {
     const finMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 1);
 
     let total = 0;
-    cuentas.forEach((cuenta: any) => {
+    cuentas.forEach((cuenta: CuentaPorCobrar) => {
       // Solo contar pagos si la orden NO está pagada
-      const orden = ordenes.find((o: any) => o.id === cuenta.ordenId);
+      const orden = ordenes.find((o: Orden) => o.id === cuenta.ordenId);
       if (orden && orden.estado === 'pagada') {
         return; // Skip - ya se contó en la orden
       }
       
-      cuenta.pagos.forEach((pago: any) => {
+      cuenta.pagos.forEach((pago: Pago) => {
         const fechaPago = new Date(pago.fecha);
         if (fechaPago >= inicioMes && fechaPago < finMes) {
           total += pago.monto;
@@ -134,32 +130,37 @@ export class DashboardService {
     const cuentas = this.cuentaCobrarService.getAll();
     const ordenes = this.ordenService.getAll();
     
+    // Pre-agrupar cuentas pagadas por ordenId para O(1) lookup
+    const ordenesPagadasSet = new Set(
+      ordenes
+        .filter((o: Orden) => o.estado === 'pagada')
+        .map((o: Orden) => o.id)
+    );
+
+    // Pre-agrupar pagos por fecha (clave: YYYY-MM-DD) para evitar O(n²)
+    const pagosPorFecha = new Map<string, number>();
+    cuentas.forEach((cuenta: CuentaPorCobrar) => {
+      // Solo contar pagos si la orden NO está pagada
+      if (ordenesPagadasSet.has(cuenta.ordenId)) {
+        return;
+      }
+      
+      cuenta.pagos.forEach((pago: Pago) => {
+        const fechaPago = new Date(pago.fecha);
+        const fechaKey = fechaPago.toISOString().split('T')[0];
+        const existing = pagosPorFecha.get(fechaKey) || 0;
+        pagosPorFecha.set(fechaKey, existing + pago.monto);
+      });
+    });
+    
     const resultado: VentasDia[] = [];
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
 
     for (let i = 0; i < ventasOrdenes.length; i++) {
       const fecha = new Date(ventasOrdenes[i].fecha);
-      const inicioDia = new Date(fecha);
-      const finDia = new Date(fecha);
-      finDia.setDate(finDia.getDate() + 1);
-
-      // Pagos de cuentas del día (solo de cuentas cuya orden NO está pagada)
-      let totalPagos = 0;
-      cuentas.forEach((cuenta: any) => {
-        // Solo contar pagos si la orden NO está pagada
-        const orden = ordenes.find((o: any) => o.id === cuenta.ordenId);
-        if (orden && orden.estado === 'pagada') {
-          return; // Skip - ya se contó en la orden
-        }
-        
-        cuenta.pagos.forEach((pago: any) => {
-          const fechaPago = new Date(pago.fecha);
-          if (fechaPago >= inicioDia && fechaPago < finDia) {
-            totalPagos += pago.monto;
-          }
-        });
-      });
+      const fechaKey = fecha.toISOString().split('T')[0];
+      const totalPagos = pagosPorFecha.get(fechaKey) || 0;
 
       // Total = órdenes pagadas + pagos de cuentas (abonos)
       resultado.push({

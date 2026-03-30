@@ -30,7 +30,7 @@ export class AuthService {
       const adminUsuario: Usuario = {
         id: this.generateId(),
         email: 'admin@conenma.com',
-        passwordHash: simpleHash('admin123'),
+        passwordHash: simpleHash(this.getAdminPassword()),
         nombre: 'Administrador',
         rol: 'admin',
         activo: true,
@@ -136,13 +136,25 @@ export class AuthService {
   }
 
   /**
+   * Obtiene la contraseña del admin desde environment o usa valor por defecto
+   */
+  private getAdminPassword(): string {
+    // En Angular SPA, usar window.ENV configurado antes del bootstrap
+    // o variable ADMIN_PASSWORD en localStorage para desarrollo
+    if (typeof window !== 'undefined') {
+      const env = (window as any).ENV;
+      if (env?.ADMIN_PASSWORD) return env.ADMIN_PASSWORD;
+      // Fallback para desarrollo: usar localStorage
+      const devPassword = localStorage.getItem('DEV_ADMIN_PASSWORD');
+      if (devPassword) return devPassword;
+    }
+    return 'admin123';
+  }
+
+  /**
    * Genera un ID único
    */
   private generateId(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return crypto.randomUUID();
   }
 }

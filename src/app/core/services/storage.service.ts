@@ -14,7 +14,8 @@ export class StorageService {
       const item = localStorage.getItem(STORAGE_PREFIX + key);
       return item ? JSON.parse(item) : null;
     } catch (error) {
-      console.error(`Error reading from localStorage: ${key}`, error);
+      const errorDetails = this.getErrorDetails(error);
+      console.error(`Error reading from localStorage: ${key} - ${errorDetails}`, error);
       return null;
     }
   }
@@ -27,9 +28,31 @@ export class StorageService {
       localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
       return true;
     } catch (error) {
-      console.error(`Error writing to localStorage: ${key}`, error);
+      const errorDetails = this.getErrorDetails(error);
+      console.error(`Error writing to localStorage: ${key} - ${errorDetails}`, error);
       return false;
     }
+  }
+
+  /**
+   * Helper to extract meaningful error details
+   */
+  private getErrorDetails(error: unknown): string {
+    if (error instanceof DOMException) {
+      // Quota exceeded errors
+      if (error.name === 'QuotaExceededError' || error.code === 22) {
+        return 'Quota exceeded - localStorage is full';
+      }
+      // Other DOM exceptions
+      return `${error.name}: ${error.message}`;
+    }
+    if (error instanceof SyntaxError) {
+      return `Corrupted data - JSON parse failed: ${error.message}`;
+    }
+    if (error instanceof Error) {
+      return error.message;
+    }
+    return 'Unknown error';
   }
 
   /**
@@ -40,7 +63,8 @@ export class StorageService {
       localStorage.removeItem(STORAGE_PREFIX + key);
       return true;
     } catch (error) {
-      console.error(`Error removing from localStorage: ${key}`, error);
+      const errorDetails = this.getErrorDetails(error);
+      console.error(`Error removing from localStorage: ${key} - ${errorDetails}`, error);
       return false;
     }
   }
@@ -60,7 +84,8 @@ export class StorageService {
       keysToRemove.forEach(key => localStorage.removeItem(key));
       return true;
     } catch (error) {
-      console.error('Error clearing localStorage', error);
+      const errorDetails = this.getErrorDetails(error);
+      console.error(`Error clearing localStorage - ${errorDetails}`, error);
       return false;
     }
   }

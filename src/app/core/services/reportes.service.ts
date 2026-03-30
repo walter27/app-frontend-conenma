@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Inject, Optional } from '@angular/core';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { CuentaCobrarService } from './cuenta-cobrar.service';
@@ -10,25 +10,36 @@ import {
   ReporteDetalleCxc,
   ReporteNegocio,
   ReporteCuentaItem,
-  ReportePagoItem
+  ReportePagoItem,
+  OrdenEstado
 } from '../models';
 import { formatCurrency, formatDate, formatDateFile } from '../utils/format.utils';
+
+/**
+ * Token de inyección para configuración del negocio
+ */
+export const REPORTE_NEGOCIO_CONFIG = {
+  providedIn: 'root',
+  factory: () => ({
+    nombre: 'CONENMA',
+    ruc: '1790000000001'
+  })
+};
 
 @Injectable({
   providedIn: 'root'
 })
 export class ReportesService {
-  // Datos del negocio - en producción esto vendría de configuración
-  private negocio: ReporteNegocio = {
-    nombre: 'CONENMA',
-    ruc: '1790000000001'
-  };
+  private negocio: ReporteNegocio;
 
   constructor(
     private cuentaCobrarService: CuentaCobrarService,
     private clienteService: ClienteService,
-    private ordenService: OrdenService
-  ) {}
+    private ordenService: OrdenService,
+    @Optional() @Inject(REPORTE_NEGOCIO_CONFIG) negocioConfig?: ReporteNegocio
+  ) {
+    this.negocio = negocioConfig || { nombre: 'CONENMA', ruc: '1790000000001' };
+  }
 
   /**
    * Genera reporte general de cuentas por cobrar
@@ -99,7 +110,7 @@ export class ReportesService {
         cliente: cliente?.razonSocial || 'Desconocido',
         orden: orden ? orden.id.slice(0, 8) : 'N/A',
         vencimiento: c.fechaVencimiento,
-        estado: this.getEstadoLabel(c.estado),
+        estado: this.getEstadoLabel(c.estado) as 'pendiente' | 'parcial' | 'pagada' | 'vencida',
         saldo: c.saldo
       };
     });
@@ -128,7 +139,7 @@ export class ReportesService {
     const pagos = cuenta.pagos.map((p, index) => ({
       numero: index + 1,
       fecha: p.fecha,
-      metodo: this.getMetodoLabel(p.metodo),
+      metodo: this.getMetodoLabel(p.metodo) as 'efectivo' | 'transferencia' | 'otro',
       monto: p.monto
     }));
 
@@ -145,14 +156,14 @@ export class ReportesService {
       orden: {
         numero: orden?.id.slice(0, 8).toUpperCase() || 'N/A',
         fecha: orden?.fecha || new Date(),
-        estado: orden?.estado || 'N/A'
+        estado: (orden?.estado || 'pendiente') as OrdenEstado
       },
       detalle: {
         montoOriginal: cuenta.montoOriginal,
         montoPagado: cuenta.montoPagado,
         saldo: cuenta.saldo,
         fechaVencimiento: cuenta.fechaVencimiento,
-        estado: this.getEstadoLabel(cuenta.estado)
+        estado: this.getEstadoLabel(cuenta.estado) as 'pendiente' | 'parcial' | 'pagada' | 'vencida'
       },
       pagos
     };
@@ -162,228 +173,238 @@ export class ReportesService {
    * Descarga PDF de reporte general
    */
   descargarPdfGeneral(reporte: ReporteGeneralCxc): void {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
 
-    // Encabezado
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text(reporte.negocio.nombre, pageWidth / 2, 20, { align: 'center' });
+      // Encabezado
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text(reporte.negocio.nombre, pageWidth / 2, 20, { align: 'center' });
 
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Sistema de Gestión Comercial', pageWidth / 2, 28, { align: 'center' });
-    doc.text(`RUC: ${reporte.negocio.ruc}`, pageWidth / 2, 34, { align: 'center' });
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Sistema de Gestión Comercial', pageWidth / 2, 28, { align: 'center' });
+      doc.text(`RUC: ${reporte.negocio.ruc}`, pageWidth / 2, 34, { align: 'center' });
 
-    // Título del reporte
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('REPORTE DE CUENTAS POR COBRAR', pageWidth / 2, 48, { align: 'center' });
+      // Título del reporte
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('REPORTE DE CUENTAS POR COBRAR', pageWidth / 2, 48, { align: 'center' });
 
-    // Fecha de emisión
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const fechaStr = formatDate(reporte.fechaEmision);
-    doc.text(`Fecha de emisión: ${fechaStr}`, 14, 56);
+      // Fecha de emisión
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      const fechaStr = formatDate(reporte.fechaEmision);
+      doc.text(`Fecha de emisión: ${fechaStr}`, 14, 56);
 
-    // Filtros aplicados
-    let filtrosText = 'Filtros: ';
-    if (reporte.filtros.estado) {
-      filtrosText += `Estado: ${reporte.filtros.estado === 'todas' ? 'Todas' : reporte.filtros.estado}`;
+      // Filtros aplicados
+      let filtrosText = 'Filtros: ';
+      if (reporte.filtros.estado) {
+        filtrosText += `Estado: ${reporte.filtros.estado === 'todas' ? 'Todas' : reporte.filtros.estado}`;
+      }
+      if (reporte.filtros.fechaDesde || reporte.filtros.fechaHasta) {
+        const desde = reporte.filtros.fechaDesde ? formatDate(reporte.filtros.fechaDesde) : 'Inicio';
+        const hasta = reporte.filtros.fechaHasta ? formatDate(reporte.filtros.fechaHasta) : 'Fin';
+        filtrosText += ` | Período: ${desde} - ${hasta}`;
+      }
+      doc.text(filtrosText, 14, 62);
+
+      // Resumen
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('RESUMEN', 14, 74);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+
+      const res = reporte.resumen;
+      const summaryY = 80;
+      doc.text(`Total de Cuentas: ${res.totalCuentas}`, 14, summaryY);
+      doc.text(`Monto Total: ${formatCurrency(res.montoTotal)}`, 14, summaryY + 6);
+      doc.text(`Pendiente: ${formatCurrency(res.pendiente)}`, 14, summaryY + 12);
+      doc.text(`Parcial: ${formatCurrency(res.parcial)}`, 100, summaryY);
+      doc.text(`Vencidas: ${formatCurrency(res.vencida)}`, 100, summaryY + 6);
+      doc.text(`Pagadas: ${formatCurrency(res.pagada)}`, 100, summaryY + 12);
+
+      // Tabla de cuentas
+      const tableData: string[][] = reporte.cuentas.map((c: ReporteCuentaItem) => [
+        c.numero.toString(),
+        c.cliente,
+        c.orden,
+        formatDate(c.vencimiento),
+        c.estado,
+        formatCurrency(c.saldo)
+      ]);
+
+      autoTable(doc, {
+        startY: 100,
+        head: [['#', 'Cliente', 'Orden', 'Vencimiento', 'Estado', 'Saldo']],
+        body: tableData,
+        theme: 'striped',
+        headStyles: { fillColor: [79, 70, 229] },
+        foot: [['', '', '', '', 'Total:', formatCurrency(res.montoTotal)]],
+        footStyles: { fillColor: [229, 231, 235] }
+      });
+
+      // Pie de página
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.text(
+          `Página ${i} de ${pageCount}`,
+          pageWidth / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: 'center' }
+        );
+      }
+
+      // Descargar
+      doc.save(`reporte-cxc-${formatDateFile(reporte.fechaEmision)}.pdf`);
+    } catch (error) {
+      console.error('Error al generar PDF:', error);
+      throw new Error('Error al generar el PDF. Por favor intente nuevamente.');
     }
-    if (reporte.filtros.fechaDesde || reporte.filtros.fechaHasta) {
-      const desde = reporte.filtros.fechaDesde ? formatDate(reporte.filtros.fechaDesde) : 'Inicio';
-      const hasta = reporte.filtros.fechaHasta ? formatDate(reporte.filtros.fechaHasta) : 'Fin';
-      filtrosText += ` | Período: ${desde} - ${hasta}`;
-    }
-    doc.text(filtrosText, 14, 62);
-
-    // Resumen
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('RESUMEN', 14, 74);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-
-    const res = reporte.resumen;
-    const summaryY = 80;
-    doc.text(`Total de Cuentas: ${res.totalCuentas}`, 14, summaryY);
-    doc.text(`Monto Total: ${formatCurrency(res.montoTotal)}`, 14, summaryY + 6);
-    doc.text(`Pendiente: ${formatCurrency(res.pendiente)}`, 14, summaryY + 12);
-    doc.text(`Parcial: ${formatCurrency(res.parcial)}`, 100, summaryY);
-    doc.text(`Vencidas: ${formatCurrency(res.vencida)}`, 100, summaryY + 6);
-    doc.text(`Pagadas: ${formatCurrency(res.pagada)}`, 100, summaryY + 12);
-
-    // Tabla de cuentas
-    const tableData: string[][] = reporte.cuentas.map((c: ReporteCuentaItem) => [
-      c.numero.toString(),
-      c.cliente,
-      c.orden,
-      formatDate(c.vencimiento),
-      c.estado,
-      formatCurrency(c.saldo)
-    ]);
-
-    autoTable(doc, {
-      startY: 100,
-      head: [['#', 'Cliente', 'Orden', 'Vencimiento', 'Estado', 'Saldo']],
-      body: tableData,
-      theme: 'striped',
-      headStyles: { fillColor: [79, 70, 229] },
-      foot: [['', '', '', '', 'Total:', formatCurrency(res.montoTotal)]],
-      footStyles: { fillColor: [229, 231, 235] }
-    });
-
-    // Pie de página
-    const pageCount = doc.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.text(
-        `Página ${i} de ${pageCount}`,
-        pageWidth / 2,
-        doc.internal.pageSize.getHeight() - 10,
-        { align: 'center' }
-      );
-    }
-
-    // Descargar
-    doc.save(`reporte-cxc-${formatDateFile(reporte.fechaEmision)}.pdf`);
   }
 
   /**
    * Descarga PDF de reporte detallado
    */
   descargarPdfDetalle(reporte: ReporteDetalleCxc): void {
-    const doc = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-    let y = 20;
+    try {
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 20;
 
-    // Encabezado
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text(reporte.negocio.nombre, pageWidth / 2, y, { align: 'center' });
-    y += 8;
-
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Sistema de Gestión Comercial', pageWidth / 2, y, { align: 'center' });
-    y += 6;
-    doc.text(`RUC: ${reporte.negocio.ruc}`, pageWidth / 2, y, { align: 'center' });
-    y += 14;
-
-    // Título
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('COMPROBANTE DE CUENTA POR COBRAR', pageWidth / 2, y, { align: 'center' });
-    y += 8;
-    doc.setFontSize(11);
-    doc.text(`No. CxC: ${reporte.numeroCxC}`, pageWidth / 2, y, { align: 'center' });
-    y += 12;
-
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Fecha de emisión: ${formatDate(reporte.fechaEmision)}`, 14, y);
-    y += 15;
-
-    // Datos del cliente
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('CLIENTE', 14, y);
-    y += 6;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.text(`Nombre/Razón Social: ${reporte.cliente.nombre}`, 14, y);
-    y += 6;
-    doc.text(`RUC/CI: ${reporte.cliente.ruc}`, 14, y);
-    y += 6;
-    doc.text(`Dirección: ${reporte.cliente.direccion}`, 14, y);
-    y += 6;
-    doc.text(`Teléfono: ${reporte.cliente.telefono}`, 14, y);
-    y += 15;
-
-    // Datos de la orden
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('ORDEN ASOCIADA', 14, y);
-    y += 6;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.text(`No. Orden: ${reporte.orden.numero}`, 14, y);
-    y += 6;
-    doc.text(`Fecha orden: ${formatDate(reporte.orden.fecha)}`, 14, y);
-    y += 6;
-    doc.text(`Estado orden: ${reporte.orden.estado}`, 14, y);
-    y += 15;
-
-    // Detalle del monto
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.text('DETALLE', 14, y);
-    y += 8;
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    
-    const det = reporte.detalle;
-    doc.text(`Monto Original: ${formatCurrency(det.montoOriginal)}`, 14, y);
-    y += 6;
-    doc.text(`(-) Pagos realizados: ${formatCurrency(det.montoPagado)}`, 14, y);
-    y += 8;
-    
-    doc.setFont('helvetica', 'bold');
-    doc.text(`SALDO PENDIENTE: ${formatCurrency(det.saldo)}`, 14, y);
-    y += 10;
-    
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Fecha de vencimiento: ${formatDate(det.fechaVencimiento)}`, 14, y);
-    y += 6;
-    doc.text(`Estado actual: ${det.estado}`, 14, y);
-    y += 15;
-
-    // Historial de pagos
-    if (reporte.pagos.length > 0) {
-      doc.setFontSize(11);
+      // Encabezado
+      doc.setFontSize(18);
       doc.setFont('helvetica', 'bold');
-      doc.text('HISTORIAL DE PAGOS', 14, y);
+      doc.text(reporte.negocio.nombre, pageWidth / 2, y, { align: 'center' });
       y += 8;
 
-      const pagosData: string[][] = reporte.pagos.map((p: ReportePagoItem) => [
-        `#${p.numero}`,
-        formatDate(p.fecha),
-        p.metodo,
-        formatCurrency(p.monto)
-      ]);
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Sistema de Gestión Comercial', pageWidth / 2, y, { align: 'center' });
+      y += 6;
+      doc.text(`RUC: ${reporte.negocio.ruc}`, pageWidth / 2, y, { align: 'center' });
+      y += 14;
 
-      autoTable(doc, {
-        startY: y,
-        head: [['#', 'Fecha', 'Método', 'Monto']],
-        body: pagosData,
-        theme: 'striped',
-        headStyles: { fillColor: [79, 70, 229] },
-        foot: [['', '', 'TOTAL:', formatCurrency(det.montoPagado)]],
-        footStyles: { fillColor: [229, 231, 235] }
-      });
-    } else {
+      // Título
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('COMPROBANTE DE CUENTA POR COBRAR', pageWidth / 2, y, { align: 'center' });
+      y += 8;
+      doc.setFontSize(11);
+      doc.text(`No. CxC: ${reporte.numeroCxC}`, pageWidth / 2, y, { align: 'center' });
+      y += 12;
+
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Fecha de emisión: ${formatDate(reporte.fechaEmision)}`, 14, y);
+      y += 15;
+
+      // Datos del cliente
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('CLIENTE', 14, y);
+      y += 6;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(10);
-      doc.text('No hay pagos registrados', 14, y);
-    }
+      doc.text(`Nombre/Razón Social: ${reporte.cliente.nombre}`, 14, y);
+      y += 6;
+      doc.text(`RUC/CI: ${reporte.cliente.ruc}`, 14, y);
+      y += 6;
+      doc.text(`Dirección: ${reporte.cliente.direccion}`, 14, y);
+      y += 6;
+      doc.text(`Teléfono: ${reporte.cliente.telefono}`, 14, y);
+      y += 15;
 
-    // Pie de página
-    const pageCount = doc.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.text(
-        `Página ${i} de ${pageCount}`,
-        pageWidth / 2,
-        doc.internal.pageSize.getHeight() - 10,
-        { align: 'center' }
-      );
-    }
+      // Datos de la orden
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('ORDEN ASOCIADA', 14, y);
+      y += 6;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(`No. Orden: ${reporte.orden.numero}`, 14, y);
+      y += 6;
+      doc.text(`Fecha orden: ${formatDate(reporte.orden.fecha)}`, 14, y);
+      y += 6;
+      doc.text(`Estado orden: ${reporte.orden.estado}`, 14, y);
+      y += 15;
 
-    // Descargar
-    doc.save(`cxc-detalle-${reporte.numeroCxC}.pdf`);
+      // Detalle del monto
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.text('DETALLE', 14, y);
+      y += 8;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      
+      const det = reporte.detalle;
+      doc.text(`Monto Original: ${formatCurrency(det.montoOriginal)}`, 14, y);
+      y += 6;
+      doc.text(`(-) Pagos realizados: ${formatCurrency(det.montoPagado)}`, 14, y);
+      y += 8;
+      
+      doc.setFont('helvetica', 'bold');
+      doc.text(`SALDO PENDIENTE: ${formatCurrency(det.saldo)}`, 14, y);
+      y += 10;
+      
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Fecha de vencimiento: ${formatDate(det.fechaVencimiento)}`, 14, y);
+      y += 6;
+      doc.text(`Estado actual: ${det.estado}`, 14, y);
+      y += 15;
+
+      // Historial de pagos
+      if (reporte.pagos.length > 0) {
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'bold');
+        doc.text('HISTORIAL DE PAGOS', 14, y);
+        y += 8;
+
+        const pagosData: string[][] = reporte.pagos.map((p: ReportePagoItem) => [
+          `#${p.numero}`,
+          formatDate(p.fecha),
+          p.metodo,
+          formatCurrency(p.monto)
+        ]);
+
+        autoTable(doc, {
+          startY: y,
+          head: [['#', 'Fecha', 'Método', 'Monto']],
+          body: pagosData,
+          theme: 'striped',
+          headStyles: { fillColor: [79, 70, 229] },
+          foot: [['', '', 'TOTAL:', formatCurrency(det.montoPagado)]],
+          footStyles: { fillColor: [229, 231, 235] }
+        });
+      } else {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.text('No hay pagos registrados', 14, y);
+      }
+
+      // Pie de página
+      const pageCount = doc.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.text(
+          `Página ${i} de ${pageCount}`,
+          pageWidth / 2,
+          doc.internal.pageSize.getHeight() - 10,
+          { align: 'center' }
+        );
+      }
+
+      // Descargar
+      doc.save(`cxc-detalle-${reporte.numeroCxC}.pdf`);
+    } catch (error) {
+      console.error('Error al generar PDF:', error);
+      throw new Error('Error al generar el PDF. Por favor intente nuevamente.');
+    }
   }
 
   private getEstadoLabel(estado: string): string {

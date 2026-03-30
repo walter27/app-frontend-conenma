@@ -1,9 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import { Usuario } from '../core/models';
-import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-main-layout',
